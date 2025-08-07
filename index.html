@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Draw MNIST</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        #drawingCanvas {
+            border: 2px solid #000;
+            cursor: crosshair;
+            background: black;
+            image-rendering: pixelated;
+            width: 280px;
+            height: 280px;
+        }
+        #displayCanvas {
+            border: 2px solid #000;
+            margin-left: 20px;
+            image-rendering: pixelated;
+            width: 280px;
+            height: 280px;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Draw a MNIST (28x28)</h1>
+    <div class="container">
+        <div>
+            <h3>Draw Here:</h3>
+            <canvas id="drawingCanvas" width="280" height="280"></canvas>
+        </div>
+        <div>
+            <h3>28x28 Preview:</h3>
+            <canvas id="displayCanvas" width="28" height="28"></canvas>
+        </div>
+    </div>
+    <div>
+        <button onclick="clearCanvas()">Clear</button>
+        <button onclick="downloadImage()">Download 28x28 JPG</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+        const displayCanvas = document.getElementById('displayCanvas');
+        const displayCtx = displayCanvas.getContext('2d');
+
+        let isDrawing = false;
+
+        // Initialize black background
+        ctx.fillStyle = 'black';
+        ctx.fillRect(0, 0, 280, 280);
+        displayCtx.fillStyle = 'black';
+        displayCtx.fillRect(0, 0, 28, 28);
+
+        // Drawing functions
+        function startDrawing(e) {
+            isDrawing = true;
+            draw(e);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Draw on main canvas
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(x, y, 10, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // Update 28x28 preview
+            updatePreview();
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        function updatePreview() {
+            // Draw scaled down version on display canvas
+            displayCtx.clearRect(0, 0, 28, 28);
+            displayCtx.fillStyle = 'black';
+            displayCtx.fillRect(0, 0, 28, 28);
+            displayCtx.drawImage(canvas, 0, 0, 280, 280, 0, 0, 28, 28);
+        }
+
+        function clearCanvas() {
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, 280, 280);
+            displayCtx.fillStyle = 'black';
+            displayCtx.fillRect(0, 0, 28, 28);
+        }
+
+        function downloadImage() {
+            // Create temporary canvas for final 28x28 image
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 28;
+            tempCanvas.height = 28;
+            const tempCtx = tempCanvas.getContext('2d');
+
+            // Draw scaled image
+            tempCtx.fillStyle = 'black';
+            tempCtx.fillRect(0, 0, 28, 28);
+            tempCtx.drawImage(canvas, 0, 0, 280, 280, 0, 0, 28, 28);
+
+            // Convert to JPG and download
+            tempCanvas.toBlob(function(blob) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'digit_28x28.jpg';
+                a.click();
+                URL.revokeObjectURL(url);
+            }, 'image/jpeg');
+        }
+
+        // Event listeners
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+
+        // Touch support for mobile
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            isDrawing = true;
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousedown', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            stopDrawing();
+        });
+    </script>
+
+	<br><br>
+
+	<a href="https://en.wikipedia.org/wiki/MNIST_database">Learn about MNIST</a>
+</body>
+</html>
